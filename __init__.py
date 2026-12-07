@@ -1,0 +1,1 @@
+"""Aplikasi klasifikasi kerapian ruangan."""
