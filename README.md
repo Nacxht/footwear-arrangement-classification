@@ -4,10 +4,11 @@ Aplikasi web FastAPI untuk klasifikasi kerapian ruangan (`RAPI` / `BERANTAKAN`) 
 
 ## Struktur
 
-- `web.py` - API FastAPI dan endpoint web.
-- `classifier.py` - ekstraksi fitur dan utilitas training/prediksi.
+- `src/web.py` - API FastAPI dan endpoint web.
+- `src/classifier.py` - ekstraksi fitur dan utilitas training/prediksi.
 - `static/` - antarmuka web.
 - `model/model_sepatu_upgrade.joblib` - model yang dipakai saat startup.
+- `Dockerfile` & `docker-compose.yml` - konfigurasi container untuk deploy (default port `8067`).
 
 ## Jalankan Lokal
 
@@ -15,16 +16,24 @@ Aplikasi web FastAPI untuk klasifikasi kerapian ruangan (`RAPI` / `BERANTAKAN`) 
 python -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
-uvicorn web:app --host 127.0.0.1 --port 8000 --reload
+uvicorn src.web:app --host 127.0.0.1 --port 8067 --reload
 ```
 
-Buka `http://127.0.0.1:8000`.
+Buka `http://127.0.0.1:8067`.
 
-## Docker
+## Docker (Proxmox / Port 8067)
+
+Menggunakan Docker Compose:
+
+```bash
+docker compose up -d --build
+```
+
+Atau menggunakan Docker CLI langsung:
 
 ```bash
 docker build -t tidycam-app .
-docker run --rm -p 8000:8000 tidycam-app
+docker run -d --name tidycam-app --restart unless-stopped -p 8067:8067 tidycam-app
 ```
 
 ## Catatan Deploy
