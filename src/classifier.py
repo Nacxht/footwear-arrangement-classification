@@ -1,8 +1,8 @@
 """Latih dan evaluasi klasifikasi kerapian ruangan dengan fitur citra klasik.
 
 Contoh:
-    python src/tugas-9/app/classifier.py
-    python src/tugas-9/app/classifier.py --predict path/ke/foto.jpg
+    python src/tugas-9/app/src/classifier.py
+    python src/tugas-9/app/src/classifier.py --predict path/ke/foto.jpg
 """
 
 from __future__ import annotations
@@ -27,7 +27,7 @@ from skimage.feature import canny, graycomatrix, graycoprops, hog, local_binary_
 from skimage.filters import sobel_h, sobel_v
 
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_DATASET = ROOT / "dataset"
 DEFAULT_OUTPUT = ROOT / "output"
 IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}

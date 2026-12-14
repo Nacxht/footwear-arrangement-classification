@@ -22,10 +22,10 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 
 try:
     from .classifier import extract_features_from_array, extract_upgrade_features_from_array
-except ImportError:  # Allows `uvicorn web:app` when run from inside app/.
+except ImportError:  # Allows `uvicorn web:app` when run from inside app/src/.
     from classifier import extract_features_from_array, extract_upgrade_features_from_array
 
-BASE_DIR = Path(__file__).resolve().parent
+BASE_DIR = Path(__file__).resolve().parents[1]
 PROJECT_ROOT = BASE_DIR.parent
 MODEL_CANDIDATES = [
     BASE_DIR / "model" / "model_sepatu_upgrade.joblib",
