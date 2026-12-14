@@ -18,16 +18,19 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 try:
-    from .classifier import extract_features_from_array
+    from .classifier import extract_features_from_array, extract_upgrade_features_from_array
 except ImportError:  # Allows `uvicorn web:app` when run from inside app/.
-    from classifier import extract_features_from_array
+    from classifier import extract_features_from_array, extract_upgrade_features_from_array
 
 BASE_DIR = Path(__file__).resolve().parent
 PROJECT_ROOT = BASE_DIR.parent
 MODEL_CANDIDATES = [
+    BASE_DIR / "model" / "model_sepatu_upgrade.joblib",
+    BASE_DIR / "output" / "model_sepatu_upgrade.joblib",
+    PROJECT_ROOT / "output" / "model_sepatu_upgrade.joblib",
     BASE_DIR / "model" / "model_klasifikasi_kerapian.joblib",
     BASE_DIR / "output" / "model_klasifikasi_kerapian.joblib",
     PROJECT_ROOT / "output" / "model_klasifikasi_kerapian.joblib",
@@ -46,6 +49,9 @@ if not MODEL_PATH.exists():
 
 artifact = joblib.load(MODEL_PATH)
 model = artifact["model"]
+CLASS_NAMES = tuple(artifact.get("class_names", ("BERANTAKAN", "RAPI")))
+IMAGE_SIZE = tuple(artifact["image_size"]) if "image_size" in artifact else None
+ACTIVE_FEATURE_INDICES = artifact.get("active_feature_indices")
 
 app = FastAPI(title="TidyCam", version="1.0.0")
 app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
@@ -135,6 +141,7 @@ def decode_image(data: str) -> Image.Image:
         raise HTTPException(status_code=413, detail="Ukuran gambar harus antara 1 byte hingga 10 MB.")
     try:
         image = Image.open(io.BytesIO(raw))
+        image = ImageOps.exif_transpose(image)
         image.load()
         return image.convert("RGB")
     except (UnidentifiedImageError, OSError) as error:
@@ -143,15 +150,36 @@ def decode_image(data: str) -> Image.Image:
 
 def classify(image: Image.Image) -> dict[str, object]:
     # Reuse exactly the feature extractor used during training without persisting uploads.
-    vector = extract_features_from_array(np.asarray(image)).reshape(1, -1)
+    if IMAGE_SIZE is not None or ACTIVE_FEATURE_INDICES is not None:
+        features = extract_upgrade_features_from_array(
+            np.asarray(image),
+            image_size=IMAGE_SIZE or (224, 168),
+        )
+        if ACTIVE_FEATURE_INDICES is not None:
+            features = features[ACTIVE_FEATURE_INDICES]
+        vector = features.reshape(1, -1)
+    else:
+        vector = extract_features_from_array(np.asarray(image)).reshape(1, -1)
 
-    decision = np.atleast_1d(model.decision_function(vector)[0])
-    if len(model.classes_) == 2 and decision.size == 1:
-        decision = np.array([-decision[0], decision[0]])
-    prediction = str(model.predict(vector)[0])
+    if hasattr(model, "predict_proba"):
+        probs = np.asarray(model.predict_proba(vector)[0], dtype=float)
+        raw_pred = model.predict(vector)[0]
+        if isinstance(raw_pred, (int, np.integer)) or str(raw_pred).isdigit():
+            prediction = str(CLASS_NAMES[int(raw_pred)])
+            decision_scores = {str(CLASS_NAMES[i]): float(probs[i]) for i in range(len(CLASS_NAMES))}
+        else:
+            prediction = str(raw_pred)
+            decision_scores = {str(label): float(score) for label, score in zip(model.classes_, probs)}
+    else:
+        decision = np.atleast_1d(model.decision_function(vector)[0])
+        if len(model.classes_) == 2 and decision.size == 1:
+            decision = np.array([-decision[0], decision[0]])
+        prediction = str(model.predict(vector)[0])
+        decision_scores = {str(label): float(score) for label, score in zip(model.classes_, decision)}
+
     return {
         "prediction": prediction,
-        "decision_scores": {label: float(score) for label, score in zip(model.classes_, decision)},
+        "decision_scores": decision_scores,
         "message": "Ruangan terindikasi rapi." if prediction == "RAPI" else "Ruangan terindikasi berantakan.",
     }
 

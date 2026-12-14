@@ -5,3 +5,4 @@ numpy
 Pillow
 scikit-image
 scikit-learn
+xgboost

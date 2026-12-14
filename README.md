@@ -7,7 +7,7 @@ Aplikasi web FastAPI untuk klasifikasi kerapian ruangan (`RAPI` / `BERANTAKAN`) 
 - `web.py` - API FastAPI dan endpoint web.
 - `classifier.py` - ekstraksi fitur dan utilitas training/prediksi.
 - `static/` - antarmuka web.
-- `model/model_klasifikasi_kerapian.joblib` - model yang dipakai saat startup.
+- `model/model_sepatu_upgrade.joblib` - model yang dipakai saat startup.
 
 ## Jalankan Lokal
 
@@ -29,6 +29,6 @@ docker run --rm -p 8000:8000 tidycam-app
 
 ## Catatan Deploy
 
-- Aplikasi memuat model dari `model/model_klasifikasi_kerapian.joblib`.
+- Aplikasi memuat model dari `model/model_sepatu_upgrade.joblib`.
 - Endpoint utama: `/`, `/api/health`, `/api/predict`, `/api/esp32/discover`, `/api/esp32/capture-predict`.
 - Integrasi ESP32-CAM bersifat opsional dan hanya bekerja bila server dapat menjangkau perangkat ESP32 di jaringan yang sama.
